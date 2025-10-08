@@ -18,6 +18,7 @@ namespace Agenda
         public FrmAgenda()
         {
             InitializeComponent();
+            this.Load += FrmAgenda_Load;
         }
 
         private void btnGuardar_Click(object sender, EventArgs e)
@@ -28,6 +29,7 @@ namespace Agenda
                 if(sfvBDJson.ShowDialog() == DialogResult.OK)
                 {
                     GuardarJson(BaseDatos);
+                    GuardarArchivoDeBaseDatosInicial(BaseDatos);
                 }
             }
             catch (Exception ex)
@@ -99,6 +101,49 @@ namespace Agenda
             {
                 dgvAgenda.Rows.Add(persona.nombre, persona.apPat, persona.apMat, persona.direccion, persona.telefono, persona.correo);
             }
+        }
+
+        private void FrmAgenda_Load(object sender, EventArgs e)
+        {
+            CargarBaseDatosInicial();
+        }
+
+        private void CargarBaseDatosInicial()
+        {
+            try
+            {
+                string rutaArchivo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "basedatos.json");
+                if (File.Exists(rutaArchivo))
+                {
+                    string json = File.ReadAllText(rutaArchivo);
+                    var registros = JsonConvert.DeserializeObject<BaseDatosJson>(json);
+                    cargarRegistros(registros);
+                }
+                else
+                {
+                    var registros = new BaseDatosJson();
+                    GuardarArchivoDeBaseDatosInicial(registros);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al cargar la base de datos inicial: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void GuardarArchivoDeBaseDatosInicial(BaseDatosJson registros)
+        {
+            var caracteristicas = new JsonSerializerSettings
+            {
+                Formatting = Formatting.Indented,
+                DateFormatHandling = DateFormatHandling.IsoDateFormat,
+                NullValueHandling = NullValueHandling.Ignore,
+            };
+            string json = JsonConvert.SerializeObject(registros, caracteristicas);
+
+            string rutaArchivo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "basedatos.json");
+
+            File.WriteAllText(rutaArchivo, json);
         }
     }
 }
